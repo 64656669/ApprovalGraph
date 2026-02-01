@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ApprovalGraph – Purpose-built tool for mapping and visualizing approval flows</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <script src="lib/bindings/utils.js"></script>
+  <link rel="stylesheet" href="lib/vis-9.1.2/vis-network.css">
+  <script src="lib/vis-9.1.2/vis-network.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..100,100..900&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+  <style>
+    html { scroll-behavior: smooth; }
+    :root {
+      --bg-primary: #000000;
+      --bg-secondary: #0d0d0d;
+      --bg-elevated: #1a1a1a;
+      --text-primary: #ffffff;
+      --text-secondary: #b0b0b0;
+      --text-muted: #8a8a8a;
+      --border-subtle: rgba(255,255,255,0.08);
+      /* Graph palette (same as app) */
+      --color-employee: #6B8AE8;
+      --color-step1: #6B78E8;
+      --color-step2: #3DB88A;
+      --color-company: #7A92B0;
+      --color-bu: #D4BC5C;
+      --accent: var(--color-step2);
+      --accent-hover: #35a67a;
+    }
+    body {
+      margin: 0;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+      font-feature-settings: 'liga' 1, 'calt' 1;
+      min-height: 100vh;
+    }
+    /* ----- Site header ----- */
+    .site-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 6%;
+      background: var(--bg-primary);
+      border-bottom: 1px solid rgba(61, 184, 138, 0.25);
+      box-shadow: 0 1px 0 0 rgba(61, 184, 138, 0.08);
+    }
+    .site-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      text-decoration: none;
+      color: var(--text-primary);
+      font-weight: 600;
+      font-size: 1.125rem;
+    }
+    .site-brand:hover { color: var(--text-primary); }
+    .site-header .logo-svg {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      filter: brightness(0) invert(1);
+    }
+    .site-header .brand-sep {
+      width: 1px;
+      height: 1.25rem;
+      background: var(--border-subtle);
+      margin: 0 0.75rem;
+      flex-shrink: 0;
+    }
+    .site-header .brand-by { font-weight: 400; color: var(--text-secondary); }
+    .site-header .nav-link {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.9375rem;
+    }
+    .site-header .nav-link:hover { color: var(--accent); }
+    /* ----- Landing ----- */
+    #landing {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      padding: 3rem 4% 3rem 6%;
+      overflow: hidden;
+    }
+    .landing-content {
+      position: relative;
+      z-index: 1;
+      max-width: 560px;
+    }
+    #landing h1 {
+      font-size: clamp(1.75rem, 4.5vw, 2.5rem);
+      font-weight: 600;
+      line-height: 1.2;
+      margin-bottom: 1rem;
+      color: var(--text-primary);
+      text-align: left;
+    }
+    #landing .landing-content p {
+      font-size: 1.0625rem;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      margin-bottom: 1.75rem;
+      text-align: left;
+    }
+    #landing .btn-start {
+      background: #fff;
+      color: var(--bg-primary);
+      border: 0;
+      border-radius: 8px;
+      padding: 0.65rem 1.5rem;
+      font-weight: 500;
+      font-size: 1rem;
+      cursor: pointer;
+      display: inline-block;
+    }
+    #landing .btn-start:hover {
+      background: #e8e8e8;
+      color: var(--bg-primary);
+    }
+    .landing-bg {
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 52%;
+      pointer-events: none;
+    }
+    #landing-network {
+      width: 100%;
+      height: 100%;
+      background: transparent;
+    }
+    /* ----- Why section (3 cards) ----- */
+    #why-section {
+      background: var(--bg-primary);
+      padding: 4rem 6% 4rem;
+    }
+    #why-section .why-header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2rem;
+      align-items: flex-start;
+      margin-bottom: 3rem;
+      max-width: 1200px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    #why-section .why-title {
+      font-size: clamp(1.5rem, 3.5vw, 2.25rem);
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 0;
+      flex: 0 0 320px;
+    }
+    #why-section .why-desc {
+      flex: 1;
+      min-width: 280px;
+      font-size: 1rem;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+    #why-section .why-desc a {
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+    #why-section .why-desc a:hover { text-decoration: underline; }
+    #why-section .why-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.5rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    @media (max-width: 900px) {
+      #why-section .why-cards { grid-template-columns: 1fr; }
+    }
+    #why-section .why-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 1.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    #why-section .why-card-illus {
+      height: 120px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+    }
+    #why-section .why-card-illus svg { width: 100%; height: 100%; max-width: 200px; opacity: 0.8; }
+    #why-section .why-card-title {
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin: 0;
+    }
+    #why-section .why-card-cta {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #fff;
+      color: #000;
+      border: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      line-height: 1;
+      margin-top: auto;
+      align-self: flex-start;
+    }
+    #why-section .why-card-cta:hover { background: #e8e8e8; }
+    #why-section .why-card-cta { text-decoration: none; color: #000; }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a href="index.html" class="site-brand">
+      <img src="assets/logo.svg" alt="" class="logo-svg" width="28" height="28">
+      <span class="brand-sep" aria-hidden="true"></span>
+      <span>ApprovalGraph <span class="brand-by">| by Greenway</span></span>
+    </a>
+    <a href="app.html" class="nav-link">Load a CSV</a>
+  </header>
+  <section id="landing">
+    <div class="landing-content">
+      <h1>ApprovalGraph is a purpose-built tool for mapping and visualizing approval flows</h1>
+      <p>It can be hard to find your way in an organization when approval flows between departments, business units and group entities intertwine. ApprovalGraph gives you a tool to visualize all of it.</p>
+      <a href="app.html" class="btn-start">Load a CSV</a>
+    </div>
+    <div class="landing-bg" aria-hidden="true">
+      <div id="landing-network"></div>
+    </div>
+  </section>
+  <section id="why-section">
+    <div class="why-header">
+      <h2 class="why-title">Made for complex organizations</h2>
+      <p class="why-desc">Clarify who approves what, at which step, and how companies and business units connect. Upload a CSV to visualize all approval flows and spot cross-entity patterns. <a href="app.html" class="why-go-upload">Load a CSV &gt;</a></p>
+    </div>
+    <div class="why-cards">
+      <div class="why-card">
+        <div class="why-card-illus">
+          <svg viewBox="0 0 120 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="30" cy="25" r="8" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="60" cy="25" r="8" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="90" cy="25" r="8" stroke="currentColor" stroke-width="1.5"/>
+            <rect x="20" y="50" width="25" height="18" rx="2" stroke="currentColor" stroke-width="1.5"/>
+            <rect x="50" y="50" width="25" height="18" rx="2" stroke="currentColor" stroke-width="1.5"/>
+            <rect x="80" y="50" width="25" height="18" rx="2" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M30 33v14 M60 33v14 M90 33v14" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2"/>
+          </svg>
+        </div>
+        <h3 class="why-card-title">Map complex organizations</h3>
+        <a href="app.html" class="why-card-cta" aria-label="Load a CSV">+</a>
+      </div>
+      <div class="why-card">
+        <div class="why-card-illus">
+          <svg viewBox="0 0 120 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M20 40 L50 25 L80 40 L50 55 Z" stroke="currentColor" stroke-width="1.5" fill="none"/>
+            <path d="M50 25 L50 55 M50 40 L80 40" stroke="currentColor" stroke-width="1"/>
+            <circle cx="20" cy="40" r="4" fill="currentColor"/>
+            <circle cx="50" cy="25" r="4" fill="currentColor"/>
+            <circle cx="80" cy="40" r="4" fill="currentColor"/>
+            <circle cx="50" cy="55" r="4" fill="currentColor"/>
+          </svg>
+        </div>
+        <h3 class="why-card-title">Visualize approval flows</h3>
+        <a href="app.html" class="why-card-cta" aria-label="Load a CSV">+</a>
+      </div>
+      <div class="why-card">
+        <div class="why-card-illus">
+          <svg viewBox="0 0 120 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="15" y="15" width="35" height="50" rx="3" stroke="currentColor" stroke-width="1.5"/>
+            <rect x="65" y="15" width="35" height="50" rx="3" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M50 40 L65 40" stroke="currentColor" stroke-width="2"/>
+            <path d="M50 40 L65 40" stroke="currentColor" stroke-width="1" stroke-dasharray="4 2" opacity="0.7"/>
+            <text x="32" y="42" fill="currentColor" font-size="8" text-anchor="middle">Step 1</text>
+            <text x="82" y="42" fill="currentColor" font-size="8" text-anchor="middle">Step 2</text>
+          </svg>
+        </div>
+        <h3 class="why-card-title">See who approves at each step</h3>
+        <a href="app.html" class="why-card-cta" aria-label="Load a CSV">+</a>
+      </div>
+    </div>
+  </section>
+
+  <script>
+(function() {
+  var landingNetRef = null;
+
+  function getLandingMockData() {
+    var companies = ['Company Alpha', 'Company Beta', 'Company Gamma'];
+    var bus = ['BU Finance', 'BU Ops', 'BU RH', 'BU Tech'];
+    var rows = [];
+    var i, c, bu, m;
+    for (i = 1; i <= 55; i++) {
+      c = companies[(i - 1) % companies.length];
+      bu = bus[(i - 1) % bus.length];
+      m = i <= 8 ? '' : 'Employee ' + ((i - 1) % 8 + 1);
+      rows.push({
+        user_ref: 'Employee ' + i,
+        user_company: c,
+        step1_manager_ref: m,
+        step2_bu: bu
+      });
+    }
+    return rows;
+  }
+
+  function initLandingGraph() {
+    var el = document.getElementById('landing-network');
+    if (!el || typeof vis === 'undefined') return;
+    var normalized = getLandingMockData();
+    var graphData = buildGraph(normalized);
+    var landingNodes = new vis.DataSet(graphData.nodes.map(function(n) {
+      var o = Object.assign({}, n);
+      if (o.title) o.title = '';
+      o.font = o.font || {};
+      o.font.size = (o.font.size || 10);
+      o.font.color = '#e5e7eb';
+      return o;
+    }));
+    var landingEdges = new vis.DataSet(graphData.edges);
+    var landingNet = new vis.Network(el, { nodes: landingNodes, edges: landingEdges }, {
+      physics: { enabled: true, stabilization: { enabled: true, iterations: 400 } },
+      interaction: { dragNodes: false, zoom: false, dragView: false, hover: false, navigationButtons: false },
+      nodes: { borderWidth: 1, font: { face: 'Inter, ui-sans-serif, system-ui, sans-serif' } },
+      edges: { font: { size: 0 } }
+    });
+    landingNetRef = landingNet;
+    landingNet.once('stabilizationIterationsDone', function() {
+      landingNet.setOptions({ physics: false });
+    });
+    var landingEl = document.getElementById('landing');
+    if (landingEl) {
+      landingEl.addEventListener('mouseenter', function() {
+        if (landingNetRef) landingNetRef.setOptions({ physics: { enabled: true, stabilization: { enabled: false }, barnesHut: { centralGravity: 0.3, springLength: 200, springConstant: 0.04, damping: 0.92 } } });
+      });
+      landingEl.addEventListener('mouseleave', function() {
+        if (landingNetRef) landingNetRef.setOptions({ physics: false });
+      });
+    }
+  }
+
+  function isEmpLike(val) {
+    if (typeof val !== 'string') return false;
+    var s = val.trim();
+    return s.length > 0;
+  }
+
+  function hsvToHex(h, s, v) {
+    var r, g, b, i, f, p, q, t;
+    i = Math.floor(h * 6); f = h * 6 - i; p = v * (1 - s); q = v * (1 - f * s); t = v * (1 - (1 - f) * s);
+    switch (i % 6) { case 0: r = v; g = t; b = p; break; case 1: r = q; g = v; b = p; break; case 2: r = p; g = v; b = t; break; case 3: r = p; g = q; b = v; break; case 4: r = t; g = p; b = v; break; default: r = v; g = p; b = q; }
+    return '#' + [r,g,b].map(function(x){ return ('0' + Math.round(x*255).toString(16)).slice(-2); }).join('');
+  }
+
+  function companyPalette(companies) {
+    var uniq = companies.filter(Boolean).filter(function(c, i, a){ return a.indexOf(c) === i; }).sort();
+    var pal = {};
+    for (var i = 0; i < uniq.length; i++) pal[uniq[i]] = hsvToHex((i / Math.max(1, uniq.length)) % 1, 0.55, 0.88);
+    return pal;
+  }
+
+  function buildGraph(data) {
+    var companyColors = companyPalette(data.map(function(r){ return r.user_company; }));
+    var empToCompany = {};
+    data.forEach(function(r) {
+      if (r.user_ref && r.user_company) empToCompany[r.user_ref] = r.user_company;
+    });
+
+    var nodeList = [];
+    var edgeList = [];
+    var seenNodes = {};
+    var companies = Object.keys(companyColors).sort();
+
+    function addNode(id, opts) {
+      if (seenNodes[id]) return;
+      seenNodes[id] = true;
+      nodeList.push(Object.assign({ id: id }, opts));
+    }
+
+    data.forEach(function(r) {
+      var emp = r.user_ref;
+      var company = r.user_company;
+      var step1 = r.step1_manager_ref;
+      var step2 = r.step2_bu;
+      if (!emp) return;
+
+      addNode(emp, {
+        label: emp,
+        title: '<b>' + emp + '</b><br>company: ' + (company || '(missing)') + '<br>type: employee',
+        color: companyColors[company] || '#6B8AE8',
+        shape: 'dot',
+        borderWidth: 1,
+        company: company || '',
+        nodeType: 'employee'
+      });
+
+      if (step1 && isEmpLike(step1)) {
+        var managerCompany = empToCompany[step1] || '';
+        addNode(step1, {
+          label: step1,
+          title: '<b>' + step1 + '</b><br>company: ' + (managerCompany || '(missing)') + '<br>type: employee',
+          color: companyColors[managerCompany] || '#6B8AE8',
+          shape: 'dot',
+          borderWidth: 1,
+          company: managerCompany || '',
+          nodeType: 'employee'
+        });
+        var crossCompany = !!(company && managerCompany && company !== managerCompany);
+        edgeList.push({
+          from: emp, to: step1,
+          title: 'STEP1: manager approval' + (crossCompany ? ' (cross-company)' : ''),
+          label: 'STEP1', color: '#6B78E8', width: 2, arrows: { to: { enabled: true } },
+          dashes: true, edgeType: 'step1', crossCompany: crossCompany
+        });
+      }
+
+      if (step2) {
+        var buId = 'BU::' + step2;
+        addNode(buId, {
+          label: step2,
+          title: '<b>' + step2 + '</b><br>type: BU',
+          color: '#D4BC5C',
+          shape: 'box',
+          borderWidth: 1,
+          company: '',
+          nodeType: 'bu'
+        });
+        edgeList.push({
+          from: emp, to: buId,
+          title: 'STEP2: BU approval', label: 'STEP2', color: '#3DB88A', width: 2,
+          arrows: { to: { enabled: true } }, edgeType: 'step2'
+        });
+      }
+
+      if (company) {
+        var coId = 'CO::' + company;
+        addNode(coId, {
+          label: company,
+          title: '<b>' + company + '</b><br>type: Company',
+          color: companyColors[company] || '#7A92B0',
+          shape: 'ellipse',
+          borderWidth: 2,
+          size: 28,
+          company: '',
+          nodeType: 'company'
+        });
+        edgeList.push({
+          from: emp, to: coId,
+          title: 'Company', label: '', color: companyColors[company] || '#7A92B0',
+          width: 1, arrows: { to: { enabled: true } }, edgeType: 'company'
+        });
+      }
+    });
+
+    nodeColors = {};
+    nodeList.forEach(function(n){ nodeColors[n.id] = n.color; });
+
+    var companies = Object.keys(companyColors).sort();
+    return { nodes: nodeList, edges: edgeList, companyColors: companyColors, companies: companies };
+  }
+
+  initLandingGraph();
+})();
+  </script>
+</body>
+</html>

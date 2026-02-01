@@ -1,0 +1,12 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Éditeur / IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Optionnel (si npm/Node ajouté plus tard)
+node_modules/

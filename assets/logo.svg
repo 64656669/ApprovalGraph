@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Approval network logo">
+  <!-- Change color via CSS: svg { color: #111; } -->
+  <g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+    
+    <!-- Links -->
+    <path d="M256 92 L346 166" stroke-width="26" fill="none"></path>
+    <path d="M346 166 L320 296" stroke-width="26" fill="none"></path>
+    <path d="M320 296 L206 360" stroke-width="26" fill="none"></path>
+    <path d="M206 360 L142 248" stroke-width="26" fill="none"></path>
+    <path d="M142 248 L256 92" stroke-width="26" fill="none"></path>
+
+    <!-- Secondary paths -->
+    <path d="M346 166 L416 120" stroke-width="22" fill="none"></path>
+    <path d="M142 248 L86 176" stroke-width="22" fill="none"></path>
+    <path d="M320 296 L410 332" stroke-width="22" fill="none"></path>
+    <path d="M206 360 L176 452" stroke-width="22" fill="none"></path>
+
+    <!-- Main nodes (filled) -->
+    <circle cx="256" cy="92" r="42" fill="currentColor"></circle>
+    <circle cx="346" cy="166" r="38" fill="currentColor"></circle>
+    <circle cx="320" cy="296" r="50" fill="currentColor"></circle>
+    <circle cx="206" cy="360" r="36" fill="currentColor"></circle>
+    <circle cx="142" cy="248" r="44" fill="currentColor"></circle>
+
+    <!-- Satellite nodes (filled, smaller) -->
+    <circle cx="416" cy="120" r="24" fill="currentColor"></circle>
+    <circle cx="86" cy="176" r="22" fill="currentColor"></circle>
+    <circle cx="410" cy="332" r="26" fill="currentColor"></circle>
+    <circle cx="176" cy="452" r="20" fill="currentColor"></circle>
+
+  </g>
+</svg>
